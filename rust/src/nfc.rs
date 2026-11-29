@@ -164,7 +164,7 @@ impl From<NdefError> for NfcError {
 
 impl Session<'_> {
     /// WRITE one 4-byte page. The tag answers with a 4-bit ACK (0xA) without CRC, which needs the
-    /// local patch to rnfc (see vendor/rnfc/PATCHES.md).
+    /// local patch to rnfc (fork melastmohican/rnfc, branch m5nfc-patches).
     pub async fn t2_write(&mut self, page: u8, data: [u8; 4]) -> Result<(), NfcError> {
         let tx = [T2_WRITE, page, data[0], data[1], data[2], data[3]];
         let mut rx = [0u8; 4];

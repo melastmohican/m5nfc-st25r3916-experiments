@@ -1195,6 +1195,7 @@ checksum = "47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4"
 [[package]]
 name = "rnfc"
 version = "0.1.0"
+source = "git+https://github.com/melastmohican/rnfc?rev=1750af264e6574aabb3542b9201ecdcfbe728c33#1750af264e6574aabb3542b9201ecdcfbe728c33"
 dependencies = [
  "heapless 0.9.3",
  "rnfc-traits",
@@ -1203,6 +1204,7 @@ dependencies = [
 [[package]]
 name = "rnfc-st25r39"
 version = "0.1.0"
+source = "git+https://github.com/melastmohican/rnfc?rev=1750af264e6574aabb3542b9201ecdcfbe728c33#1750af264e6574aabb3542b9201ecdcfbe728c33"
 dependencies = [
  "embassy-futures",
  "embassy-time",
@@ -1215,6 +1217,7 @@ dependencies = [
 [[package]]
 name = "rnfc-traits"
 version = "0.1.0"
+source = "git+https://github.com/melastmohican/rnfc?rev=1750af264e6574aabb3542b9201ecdcfbe728c33#1750af264e6574aabb3542b9201ecdcfbe728c33"
 
 [[package]]
 name = "rp-binary-info"

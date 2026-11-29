@@ -33,16 +33,12 @@ embedded-hal = "1"
 embedded-hal-async = "1"
 ndef = "0.7"
 # ST25R3916 driver (I2C) and ISO14443-A poller: git-only, not on crates.io.
-rnfc-st25r39 = { git = "https://github.com/embassy-rs/rnfc", rev = "4711debbad00b1da7862238ce5d02be7b0a7709e" }
-rnfc = { git = "https://github.com/embassy-rs/rnfc", rev = "4711debbad00b1da7862238ce5d02be7b0a7709e" }
+# Fork of embassy-rs/rnfc, branch m5nfc-patches (Type 2 WRITE ACK, ATS, direct chip access).
+rnfc-st25r39 = { git = "https://github.com/melastmohican/rnfc", rev = "1750af264e6574aabb3542b9201ecdcfbe728c33" }
+rnfc = { git = "https://github.com/melastmohican/rnfc", rev = "1750af264e6574aabb3542b9201ecdcfbe728c33" }
 
 [profile.release]
 opt-level = "s"
 lto = "fat"
 codegen-units = 1
 debug = 2
-
-[patch."https://github.com/embassy-rs/rnfc"]
-rnfc = { path = "vendor/rnfc/rnfc" }
-rnfc-st25r39 = { path = "vendor/rnfc/rnfc-st25r39" }
-rnfc-traits = { path = "vendor/rnfc/rnfc-traits" }
