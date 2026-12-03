@@ -94,7 +94,29 @@ uv run python tools/listen_probe.py [seconds] [t2|t4|sniff]
 
 A phone gives a tag about 5 ms to answer. This first failed through the FT232H because `pyftdi` does one USB round trip per I2C byte: one reply took about 8 ms and a whole Type 2 command 11 ms. `FtdiTransport.batch()` in `nfc/transport.py` builds the same MPSSE command stream as raw batches, one USB write and one read per step, and checks the acknowledgements afterwards. The listener sends the poll, the frame read and the reply this way, and so the state changes between the select and the first command (`READY`, `ACTIVE`, `HALT`). A whole Type 2 command takes about 1.7 ms (`tools/batch_timing.py` measures it). The bus has to run at 400 kHz: at 100 kHz the bytes alone take too long. The batch reaches into `pyftdi`'s private `I2cController` helpers; the version is pinned in `uv.lock` (0.57.2) and `tests/test_batch.py` checks the command shape.
 
-Checked with an iPhone and NFC Tools on 21 Nov 2026: `t2` was identified as an NTAG215 and took a text record (25 frames answered, 7 tag writes); `t4` took a text record through the Type 4 NDEF file and the phone read it back (37 frames). `sniff` not run. It needs a quiet USB bus: a macOS USB hiccup longer than a few milliseconds makes the phone drop the field.
+Checked with an iPhone and NFC Tools on 21 Nov 2026: `t2` was identified as an NTAG215 and took a text record (25 frames answered, 7 tag writes); `t4` took a text record through the Type 4 NDEF file and the phone read it back (37 frames). `sniff` captured the NFC-D3-Pro iOS app's whole transfer on 2 Dec 2026 (below). It needs a quiet USB bus: a macOS USB hiccup longer than a few milliseconds makes the phone drop the field.
+
+## Good Display NFC e-paper boards
+
+Capture what the NFC-D3-Pro app sends, then send it to the board without the app. It needs two readers on the FT232H, one at a time:
+
+1. **Capture, with the M5 unit.** Run this, hold the phone to the unit, send the image from the app, and press Ctrl-C once when the app shows success. Use a new file name each time.
+
+   ```
+   mkdir -p ../captures
+   uv run python tools/listen_probe.py 600 sniff | tee -i ../captures/NAME.txt
+   uv run --with pillow python ../arduino/tools/gd_image.py ../captures/NAME.txt ../captures/NAME.png   # check the picture
+   ```
+
+2. **Send, with a PN532** in I2C mode (address `0x24`) wired to the FT232H in place of the M5 unit. Lay the board on the antenna:
+
+   ```
+   uv run python ../arduino/tools/gd_replay.py ../captures/NAME.txt --pn532 --aim
+   ```
+
+   `--aim` holds the field on until you press Enter, so you can move the board until its LED is solid. Without it the script waits for the board and sends at once. Look at the panel afterwards: a marginal position can leave parts displaced although every command succeeded.
+
+Tested with one board and panel (NFC-D3-0213, 2.13" two-colour). `--aim` has not been used for a completed transfer. Results and limits: [`../docs/good-display-nfc-eink-protocol.md`](../docs/good-display-nfc-eink-protocol.md#replaying-to-a-real-board). Captures and `.replay.log` files are not in the repo; the logs contain the board's UID.
 
 ## Peer-to-peer: exchange an NDEF message with another NFC device
 
@@ -175,7 +197,7 @@ Behaviour of the chip worth knowing:
 uv run --with pytest python -m pytest -q
 ```
 
-58 tests run the stack against a software fake chip (`tests/fakechip.py`) or a scripted card and need no hardware: the whole read and write path, `ident` with its NAK cases, the `cycles`, `detect` and `desfire` commands, the ISO-DEP framing (every ISO 14443-4 Annex B scenario), the tag emulation state machine, the Type 4 NDEF read and the shape of the batched MPSSE commands. Run them with `uv run --with pytest python -m pytest -q tests`.
+62 tests run the stack against a software fake chip (`tests/fakechip.py`) or a scripted card and need no hardware: the whole read and write path, `ident` with its NAK cases, the `cycles`, `detect` and `desfire` commands, the ISO-DEP framing (every ISO 14443-4 Annex B scenario), the tag emulation state machine, the Type 4 NDEF read the shape of the batched MPSSE commands and the PN532 host frames. Run them with `uv run --with pytest python -m pytest -q tests`.
 
 On hardware (2026-11-14, NTAG215 and an ORCA DESFire card on the FT232H): `ident`, NDEF write and read, page writes and the refused-page guard, `cycles 50` (50 of 50 dumps at about 7.1 s each) and `desfire` all pass, with the same output as the Feather variants.
 

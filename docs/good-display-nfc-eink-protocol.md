@@ -13,8 +13,8 @@ Sources, strongest first:
    (GPL-3.0, so used as a reference only). Points that come only from it are marked *(Flipper)*.
 
 The board is Good Display's [NFC-D1-0154](https://www.good-display.com/product/390.html) (1.54", FM1280
-chip) or a sibling. **Nothing here has been run against a real board yet**: the answers in our traffic
-are what our fake card gave.
+chip) or a sibling. In the captures, the answers are what our fake card gave. What a real board answers
+is in "Replaying to a real board" (one board, one panel type: NFC-D3-0213, 2.13" two-colour).
 
 ## The whole conversation (Android app)
 
@@ -244,11 +244,49 @@ F0 <res> <chan>`, `F0 D2` blocks of 250 bytes and `F0 D4`. It differs in these w
   `00` and `04`, not the SSD-style list. The Flipper uses its standard script for 3.7". Which one a board
   needs is unknown.
 
+## Replaying to a real board
+
+2026-12-02, board NFC-D3-0213 with a 2.13" two-colour panel. A transfer captured from the iOS app
+(`python/tools/listen_probe.py 600 sniff`, the M5 unit as the card) was sent unchanged by
+`arduino/tools/gd_replay.py --pn532`, a PN532 on the FT232H's I2C port at 100 kHz, and drew a clean
+copy of the app's image. No app, phone, PIN or authentication was involved.
+
+**The card:** ATQA `00 04`, SAK `28`, ATS `0B 78 33 A0 02 90 <4 bytes of UID> 00` (frame size 256).
+
+**Its answers:**
+
+| Command | Answer |
+|---|---|
+| `SELECT` NDEF application, `F0 DB 02`, `F0 DB 00`, `F0 DA`, each `F0 D2` | `90 00`, no data |
+| `F0 D4 05 80 00` | `90 00` |
+| `F0 DE 00 00 01` | `01 90 00` while redrawing, `00 90 00` about 5 s after the refresh (once a bare `90 00` first) |
+
+Some busy queries during the redraw got no answer on otherwise good runs.
+
+**A weak link is not reported reliably.**
+
+- Twice all 16 image blocks answered `90 00`, the board went idle, and parts of the picture were
+  displaced (the second time the refresh answer itself arrived damaged). The displacement started at an image block boundary, a different one each time (block
+  12, then block 15), with identical data sent. A 255-byte APDU does not fit one 256-byte frame, so it
+  is chained (253 bytes, then 2); that a resent frame is stored twice or dropped is a guess, not shown.
+- Other runs lost the board at an image block or at the refresh.
+- Placement decided it. The board's LED has to be solid, not blinking. A 1 to 2 mm spacer was already too
+  much. The exact position that worked was not recorded. A phone has to lie flat with its top over the
+  middle of the board.
+
+**Readers tried:**
+
+| Reader | As reader (send to the board) | As card (capture from the app) |
+|---|---|---|
+| M5Stack NFC unit (ST25R3916) | no: only damaged or 1-byte replies to `WUPA`, in the positions tried and across antenna tuning, receiver gain and driver strength | yes, complete transfer at the first attempt |
+| PN532 | yes | no: three attempts gave missing, truncated or merged blocks; at 400 kHz I2C the module stopped answering |
+
+Why the M5 unit fails is not known. It was not tried in the position that later worked for the PN532: that
+attempt ended with the FT232H dropping off USB.
+
 ## What is still unknown
 
-- What a real board answers (status words, any data in the answers to `F0 DB 02 00 00` and `F0 DB`).
-  The Android app only looks at the first byte of the set-up answer; it ignores the answers to
-  everything else.
+- Whether other boards and panel types answer like the NFC-D3-0213 with its 2.13" panel.
 - Whether a board needs the set-up at all for a panel it already knows.
 - How a board that has been locked behaves (the protocol document lists the status words `64 5A` "key not
   initialized" and `69 82` "security status not satisfied"); the apps never authenticate.
