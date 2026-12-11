@@ -155,7 +155,7 @@ Timing is easy as an initiator: the peer's response timeout comes in the `ATR_RE
 | `0x90-0x91` | brushing seconds, little-endian, written by the handle | yes: 0 -> 180 after one session |
 | `0x92`, `0x93` | last intensity and mode (0 low/clean, 2 high/gum health ...) | no: a new head ships with 02 00 and one session left it unchanged, but the brush was probably already on those settings |
 | `0x94-0x97` | per-head byte at 0x96 (0 or 4 here; one public report says 0 or 3) | not a use counter: differs between heads |
-| `0x98-0x9B` | little-endian 32-bit value the handle writes; 0 on new heads and still 0 after one session, 57597087 on a used head. Not a Unix time on a handle that was never synced | unknown meaning |
+| `0x98-0x9B` | little-endian 32-bit value the handle writes; 0 on new heads and still 0 after one session, 57597087 on a used head. Not a Unix time on a handle that was never synced | unknown meaning: the same handle wrote it to the used head (30485 s, past the rated 21600 s) but not to a new head after 180 s; to find when it starts, dump a new head over days and note the runtime when page 38 first changes |
 
 The `PWD_AUTH` password is a CRC of the UID and the MFG string (algorithm by ATC1441). It was accepted by a real head, so `--auth` works. The tag allows three wrong attempts, so the command only authenticates when asked.
 
