@@ -5,7 +5,7 @@ import argparse
 import sys
 import time
 
-from . import ndef, type4
+from . import ndef, sonicare, type4
 from .ident import GET_VERSION, READ_CNT, READ_SIG, counter_value, ident, ntag_type_name
 from .isodep import IsoDep, RfIsoDepLink, desfire_command
 from .nfca import select_card
@@ -107,6 +107,25 @@ def cmd_ident(rf, args) -> None:
         print(f"Counter: {count}")
 
 
+def cmd_sonicare(rf, args) -> None:
+    """Read a Philips Sonicare brush head (NTAG213) and decode it. --auth also runs PWD_AUTH."""
+    select_card(rf)
+    version = ident(rf, GET_VERSION)
+    if ntag_type_name(version) != "NTAG213 (NXP)":
+        raise NfcError(f"not a Sonicare head: {ntag_type_name(version)}")
+    dump = sonicare.read_dump(rf)
+    info = sonicare.decode(dump)
+    print(sonicare.report(info))
+    if args.save:
+        text = sonicare.dump_text(dump, version, ident(rf, READ_SIG, 0x00))
+        with open(args.save, "w") as f:
+            f.write(text)
+        print(f"Saved:             {args.save}")
+    if args.auth:
+        pack = sonicare.authenticate(rf, info["password"])
+        print(f"PWD_AUTH:          accepted, PACK {pack.hex().upper()}")
+
+
 def cmd_desfire(rf, args, link=RfIsoDepLink) -> None:
     """ISO-DEP plus DESFire GET_VERSION and GET_APPLICATION_IDS: what a card reveals without keys."""
     card = select_card(rf)
@@ -189,6 +208,10 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--uri")
     w.set_defaults(fn=cmd_write_ndef)
     sub.add_parser("ident", help="NTAG GET_VERSION, READ_SIG, READ_CNT").set_defaults(fn=cmd_ident)
+    sc = sub.add_parser("sonicare", help="read and decode a Philips Sonicare brush head (NTAG213)")
+    sc.add_argument("--auth", action="store_true", help="also send PWD_AUTH with the computed password")
+    sc.add_argument("--save", metavar="FILE", help="write the 45-page dump to FILE (offline: python -m nfc.sonicare FILE)")
+    sc.set_defaults(fn=cmd_sonicare)
     sub.add_parser("desfire", help="identify a DESFire card over ISO-DEP (no keys)").set_defaults(fn=cmd_desfire)
     cy = sub.add_parser("cycles", help="N rounds of select and full dump, compared with the first")
     cy.add_argument("n", nargs="?", type=int, default=50)

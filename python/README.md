@@ -58,6 +58,7 @@ uv run python -m nfc.cli <command>
 | `write-page <page> <8 hex digits> [--force]` | Writes one 4-byte page and reads it back to verify. |
 | `ident` | NTAG identification: `GET_VERSION`, `READ_SIG` and `READ_CNT` (NTAG21x datasheet 10.1, 10.8, 10.6). Prints the version bytes, the type, the signature and the counter, or `Counter: not readable (NAK)`. A tag that does not answer a command is selected again: if it still answers, the command is reported as refused. |
 | `desfire` | Identifies a DESFire card (ISO 14443-4) without keys: ATS, `GET_VERSION` (hardware and software version, storage size, UID, production date) and `GET_APPLICATION_IDS`, with the status words. `detect` points ISO-DEP cards to it. |
+| `sonicare [--auth] [--save FILE]` | Reads a Philips Sonicare brush head (NTAG213) and decodes it. See [Sonicare brush heads](#sonicare-brush-heads). |
 | `cycles [N]` | Runs N (default 50) rounds of select and full dump and compares each dump with the first. A full dump takes about 0.7 s here, so 50 cycles take about 40 seconds. |
 
 Options before the command: `--freq` sets the I2C clock in Hz (default 100000) and `--url` sets the pyftdi device URL (default `ftdi://ftdi:232h/1`).
@@ -142,6 +143,22 @@ Timing is easy as an initiator: the peer's response timeout comes in the `ATR_RE
 
 **Limits:** a Put that fits one `I` PDU when sending (the PN532 sketch reads 128 bytes; no fragmentation on send); one peer, tested with a PN532 only; the packet bytes were checked offline for the CC, I and DM PDUs and a fragmented Put, but there are no host tests in `tests/` yet. The other folders do not have peer-to-peer.
 
+## Sonicare brush heads
+
+`sonicare` reads the NTAG213 in a Philips Sonicare BrushSync head, lying on the unit. Reads need no password. `--save FILE` writes all 45 pages (plus `GET_VERSION` and the signature as comments); `uv run python -m nfc.sonicare FILE` decodes a saved file with no hardware. Dumps of real heads are in `../captures/sonicare-*.txt`.
+
+| Bytes | Field | Checked on real heads |
+|---|---|---|
+| `0x7E` | head type (0x01 on all three) | only 0x01 seen |
+| `0x84-0x85` | intended runtime, 21600 s, little-endian | yes |
+| `0x86-0x8F` | MFG code, ASCII, printed on the head | yes |
+| `0x90-0x91` | brushing seconds, little-endian, written by the handle | yes: 0 -> 180 after one session |
+| `0x92`, `0x93` | last intensity and mode (0 low/clean, 2 high/gum health ...) | no: a new head ships with 02 00 and one session left it unchanged, but the brush was probably already on those settings |
+| `0x94-0x97` | per-head byte at 0x96 (0 or 4 here; one public report says 0 or 3) | not a use counter: differs between heads |
+| `0x98-0x9B` | little-endian 32-bit value the handle writes; 0 on new heads and still 0 after one session, 57597087 on a used head. Not a Unix time on a handle that was never synced | unknown meaning |
+
+The `PWD_AUTH` password is a CRC of the UID and the MFG string (algorithm by ATC1441). It was accepted by a real head, so `--auth` works. The tag allows three wrong attempts, so the command only authenticates when asked.
+
 ## Supported tags and limits
 
 - Reading and writing work for NTAG215 and other Type 2 tags with 4- or 7-byte UIDs. Only NTAG215 has been tested.
@@ -197,7 +214,7 @@ Behaviour of the chip worth knowing:
 uv run --with pytest python -m pytest -q
 ```
 
-62 tests run the stack against a software fake chip (`tests/fakechip.py`) or a scripted card and need no hardware: the whole read and write path, `ident` with its NAK cases, the `cycles`, `detect` and `desfire` commands, the ISO-DEP framing (every ISO 14443-4 Annex B scenario), the tag emulation state machine, the Type 4 NDEF read the shape of the batched MPSSE commands and the PN532 host frames. Run them with `uv run --with pytest python -m pytest -q tests`.
+65 tests run the stack against a software fake chip (`tests/fakechip.py`) or a scripted card and need no hardware: the whole read and write path, `ident` with its NAK cases, the `cycles`, `detect` and `desfire` commands, the ISO-DEP framing (every ISO 14443-4 Annex B scenario), the tag emulation state machine, the Type 4 NDEF read, the Sonicare password and decoding, the shape of the batched MPSSE commands and the PN532 host frames. Run them with `uv run --with pytest python -m pytest -q tests`.
 
 On hardware (2026-11-14, NTAG215 and an ORCA DESFire card on the FT232H): `ident`, NDEF write and read, page writes and the refused-page guard, `cycles 50` (50 of 50 dumps at about 7.1 s each) and `desfire` all pass, with the same output as the Feather variants.
 
