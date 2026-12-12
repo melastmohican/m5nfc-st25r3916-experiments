@@ -173,6 +173,13 @@ The cause is not known. Less field power than the phone's is a guess, not measur
 
 **Android and iOS differ.** The tables above are the Android app's scripts. For 1.54" BWRY the iOS app sends the app's second, unused string; `gd_send.py` uses that one. 0.97" and 2.7" BWRY also have a different second string, not captured.
 
+## A newer build of the app
+
+The APK linked from the board pages, downloaded 2026-12-11 (6,212,014 bytes, server date 2026-11-16), compared with the one these tables come from (6,182,051 bytes):
+- **28 of the 29 scripts are identical**, 1.54" BWRY included.
+- **3.7" BWRY has a new script** (97 bytes instead of 165; booster `0705221F162A1C`, `00` = `2F29`, and a fast-mode step `E6 5C`). Neither version has been tried here.
+- The refresh answer is now checked: `90 00` or `00 90 00` count as success (the app shows "(CA)" for the second), anything else is "Update error". The wait times are the same, now shown as a countdown.
+
 ## Gaps
 
 - No Good Display panel found for 0.97" (any colour) or four-colour 2.7".

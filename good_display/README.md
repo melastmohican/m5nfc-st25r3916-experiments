@@ -39,8 +39,9 @@ Replay is tested with one board and panel (NFC-D3-0213, 2.13" two-colour).. Resu
 ## Send your own picture
 
 `gd_send.py` builds the whole transfer from a picture file, so no phone or capture is needed.
-It takes the panel scripts from your copy of the NFC-D3-Pro Android app (needs `jadx`; the output,
-`good_display/gd_panels.json`, is git-ignored):
+It takes the panel scripts from your copy of the NFC-D3-Pro Android app: Good Display's board pages
+link it at <https://www.e-paper-display.com/NFC-D3-Pro.apk>. It needs `jadx` (`brew install jadx` on a
+Mac); the output, `good_display/gd_panels.json`, is git-ignored:
 
 ```
 python3 good_display/gd_scripts.py path/to/NFC-D3-Pro.apk

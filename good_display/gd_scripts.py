@@ -55,7 +55,7 @@ def main() -> int:
         if source.suffix == ".apk":
             # jadx reports errors for some unrelated classes and exits non-zero
             subprocess.run(["jadx", "--no-res", "-d", tmp, str(source)], stdout=subprocess.DEVNULL, check=False)
-            source = next(Path(tmp).rglob("com/example/myapplication/data.java"), None)
+            source = next(Path(tmp).rglob("com/example/myapplication*/data.java"), None)  # renamed in newer builds
             if source is None:
                 sys.exit("data.java not found: is this the NFC-D3-Pro app?")
         panels = parse(source.read_text())
