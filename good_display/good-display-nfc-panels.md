@@ -173,6 +173,20 @@ The cause is not known. Less field power than the phone's is a guess, not measur
 
 **Android and iOS differ.** The tables above are the Android app's scripts. For 1.54" BWRY the iOS app sends the app's second, unused string; `gd_send.py` uses that one. 0.97" and 2.7" BWRY also have a different second string, not captured.
 
+## Compared with what Good Display lists for the board
+
+The [NFC-D3-0213 page](https://www.good-display.com/product/563.html), read 2026-12-12, contradicts itself.
+Its title and description say 2.13" only, monochrome and four-colour. One spec line says 2.13" and 2.66",
+monochrome, three-colour and four-colour. It names GDEY0213B74 and GDEY0213F52 as compatible panels.
+
+| Drawn here (see the test log) | Title and description | Spec line |
+|---|---|---|
+| 2.13" BW | listed | listed |
+| 2.13" BWRY | listed | listed |
+| 2.66" BW | not listed | listed |
+| 2.66" BWR | not listed | listed |
+| 1.54" BWR | not listed | not listed |
+
 ## A newer build of the app
 
 The APK linked from the board pages, downloaded 2026-12-11 (6,212,014 bytes, server date 2026-11-16), compared with the one these tables come from (6,182,051 bytes):
