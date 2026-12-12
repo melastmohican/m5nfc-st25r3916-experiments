@@ -9,6 +9,7 @@ The bus runs at 400 kHz and the hot path goes through FtdiTransport.batch(): abo
 command instead of 11 ms (tools/batch_timing.py). See nfc/listen.py.
 """
 import argparse
+import signal
 import sys
 import time
 from pathlib import Path
@@ -54,8 +55,14 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        lis.stop()
-        t.close()
+        # Ctrl-C can land inside an I2C transfer and make the shutdown fail, and `uv run` can deliver
+        # it twice: ignore further ones and still print the log
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        try:
+            lis.stop()
+            t.close()
+        except Exception as exc:
+            print(f"shutting down the unit failed: {exc}")
 
     for line in lis.log_lines():
         print(line)

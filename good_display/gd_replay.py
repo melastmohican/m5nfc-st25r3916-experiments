@@ -1,17 +1,19 @@
 """Send a captured e-paper app session to a real Good Display NFC board.
 
-    uv run --with pyscard python tools/gd_replay.py capture.txt [--dry-run]   # Feather reader
-    cd ../python && uv run python ../arduino/tools/gd_replay.py capture.txt --ft232h
-    cd ../python && uv run python ../arduino/tools/gd_replay.py capture.txt --pn532    # PN532 on the FT232H
+Run from the repo root:
 
-Takes the `C>` lines of a `tools/emulate.py --mode sniff` capture, picks one image transfer (the
+    uv run --project python --with pyscard python good_display/gd_replay.py capture.txt [--dry-run]   # Feather reader
+    uv run --project python python good_display/gd_replay.py capture.txt --ft232h
+    uv run --project python python good_display/gd_replay.py capture.txt --pn532    # PN532 on the FT232H
+
+Takes the `C>` lines of a `arduino/tools/emulate.py --mode sniff` capture, picks one image transfer (the
 `F0 DB 02` handshake up to the first `F0 D4` refresh, plus the SELECT just before it) and sends the
 APDUs unchanged through a reader. After the refresh it keeps the connection, and so the field, up
 while polling `F0 DE` (busy): the board is powered by the field while the panel redraws.
 
 Readers: --pn532 is the one that has drawn an image on a board (NFC-D3-0213). --ft232h (the M5 unit)
 got only damaged replies from that board, and the default PC/SC reader has not been tried with one.
-See docs/good-display-nfc-eink-protocol.md.
+See good-display-nfc-eink-protocol.md.
 
 Every command, the board's answer and the time it took go to <capture>.replay.log. The log holds the
 board's UID line (ATS). A transfer can report success and still show shifted parts: look at the panel.
@@ -53,7 +55,7 @@ class Ft232hCard:
         self.wait = wait
 
     def connect(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
         from nfc.isodep import IsoDep, RfIsoDepLink
         from nfc.nfca import select_card
         from nfc.st25r3916 import NfcError, St25r3916
@@ -105,7 +107,7 @@ class Pn532Card:
         self.aim = aim
 
     def connect(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
         from nfc.pn532 import Pn532
 
         self.pn = Pn532()
@@ -213,9 +215,10 @@ def replay(conn, session, args) -> int:
                 if c[1] != 0xD4:
                     return 1
                 break  # the panel may be redrawing: keep the field on
-            # the SELECT is only an iOS requirement, and the refresh answer of a real board is unknown
-            if c[0] == 0xF0 and c[1] != 0xD4 and (sw1, sw2) != (0x90, 0x00):
-                note(f"stopped: the board answered {sw1:02X} {sw2:02X}")
+            # the SELECT is only an iOS requirement
+            if c[0] == 0xF0 and (sw1, sw2) != (0x90, 0x00):
+                what = "refresh refused" if c[1] == 0xD4 else "stopped"
+                note(f"{what}: the board answered {sw1:02X} {sw2:02X}")
                 return 1
 
         start = time.monotonic()
@@ -226,9 +229,13 @@ def replay(conn, session, args) -> int:
             except Exception as exc:  # keep the field on for the rest of the hold time
                 note(f"busy query failed: {exc}")
                 continue
+            if (sw1, sw2) != (0x90, 0x00):  # seen: 68 C6 in place of a lost refresh answer
+                note(f"failed: the board answered {sw1:02X} {sw2:02X}")
+                return 1
             elapsed = time.monotonic() - start
-            # at least 3 s, in case the panel has not raised BUSY yet
-            if elapsed >= 3 and (sw1, sw2) == (0x90, 0x00) and data[:1] == [0]:
+            # at least 3 s, in case the panel has not raised BUSY yet. Colour panels need longer: a
+            # 1.54" four-colour one answered idle after 6 s, and switching the field off cuts its power
+            if elapsed >= getattr(args, "min_wait", 20 if session[-1][2] == 0x85 else 3) and (sw1, sw2) == (0x90, 0x00) and data[:1] == [0]:
                 note(f"idle after {elapsed:.0f} s: check the panel")
                 return 0
         note(f"no idle answer within {args.hold:.0f} s: check the panel and the log")

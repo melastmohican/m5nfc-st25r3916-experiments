@@ -46,11 +46,13 @@ The ST25R3916 can be the tag as well as the reader. The chip answers REQA and an
 | `t4` | an NFC Forum Type 4 NDEF tag (ISO-DEP: RATS/ATS, I-, R- and S-blocks, NDEF files `E103` and `E104`) | selects the NDEF application, reads the capability container, writes a record |
 | `sniff` | an ISO-DEP card that logs every APDU | whatever the app sends is recorded |
 
-Checked on 21 Nov 2026 with an iPhone and the NFC Tools app, in `t2` and `t4`, in all six folders: the phone identified the tag, wrote a text record, and `emu-dump` decoded it. `sniff` has been tried in `arduino/` and `python/`, with Good Display's NFC-D3-Pro app (see [`docs/good-display-nfc-eink-protocol.md`](docs/good-display-nfc-eink-protocol.md)).
+Checked on 21 Nov 2026 with an iPhone and the NFC Tools app, in `t2` and `t4`, in all six folders: the phone identified the tag, wrote a text record, and `emu-dump` decoded it. `sniff` has been tried in `arduino/` and `python/`, with Good Display's NFC-D3-Pro app (see [`good_display/good-display-nfc-eink-protocol.md`](good_display/good-display-nfc-eink-protocol.md)).
 
 `python/` needed one more trick. `pyftdi` does one USB round trip per I2C byte, which made a Type 2 command take about 11 ms, too slow for a phone. Sending raw MPSSE batches (one USB write and one read) at 400 kHz brings it to about 1.7 ms. Details are in [`python/README.md`](python/README.md#acting-as-a-tag).
 
 On the Feather builds, start `emulate` before you bring the phone close: the PC/SC reader otherwise probes for a card every 300 ms with its field on, and an iPhone near a reader field opens Wallet.
+
+Writing pictures to Good Display's NFC e-paper boards without their app is in [`good_display/`](good_display/README.md).
 
 ## Shared interface
 

@@ -37,15 +37,15 @@ after a 4 s timeout. Good Display's own protocol document ("FMSC_NFC Protocol", 
 "FMSC" is probably Fudan Micro's NFC shelf-label line, but no page spells it out) describes `F0 D2`, `F0 D4`
 and `F0 DE` and mentions "PIN authentication" as a precondition; no app we looked at does it.
 
-Four-colour panels send `width x height / 4` bytes (2 bits per pixel) as one plane at index 0. A 3.7"
-two-colour panel takes a special path (two planes written one after the other with a different set-up
-helper); details not read.
+Four-colour panels send `width x height / 4` bytes (2 bits per pixel) as one plane at index 0. 3.7" and 4.2"
+two-colour panels get two planes. All panels and their parameters are in
+[good-display-nfc-panels.md](good-display-nfc-panels.md).
 
 ## Image format
 
 1 bit per pixel, rows of `width / 8` bytes (rounded up), most significant bit first, **1 = white, 0 =
 black**, in blocks of 250 bytes. A 200 x 200 panel needs 5000 bytes (20 blocks). Images are rotated for
-portrait panels. `arduino/tools/gd_image.py` rebuilds the picture from a capture.
+portrait panels. `good_display/gd_image.py` rebuilds the picture from a capture.
 
 ## Panel table
 
@@ -147,10 +147,11 @@ resolution variants are missing. The Android app has scripts for them, so the bo
 - Both missing panels have more pixels than the offered ones (16 KB of four-colour data against 9 to 11 KB)
   and use the newer JD79667 driver, where the offered ones use JD79661. The two traits go together here,
   so this doesn't say which one matters.
-- In `data.java` the four-colour sizes with a third string, `epd_init[2]` (never sent by the Android app),
+- In `data.java` the four-colour sizes with a third string, `epd_init[2]` (never sent by the Android app; the iOS app does send it for 1.54", see below),
   are 0.97", 1.54", 2.13", 2.66" (296 x 152), 2.7" and 2.9" (128 x 296). The ones without it are 1.53",
   2.66" (184 x 360), 2.9" (168 x 384), 3.7" and 4.2". The gap matches the exclusions, but what that string
   is for is unknown.
+- **For 1.54" four-colour the iOS app sends `epd_init[2]`**, byte for byte (captured 2026-12-11, 40 blocks, `F0 D4 85 80 00`). Its 2.66" set-up is the same in both strings, so the earlier matches could not tell.
 - Memory is not the reason as far as the traffic shows: the image is streamed in 250-byte blocks.
 
 ## Where the panel is programmed
@@ -248,7 +249,7 @@ F0 <res> <chan>`, `F0 D2` blocks of 250 bytes and `F0 D4`. It differs in these w
 
 2026-12-02, board NFC-D3-0213 with a 2.13" two-colour panel. A transfer captured from the iOS app
 (`python/tools/listen_probe.py 600 sniff`, the M5 unit as the card) was sent unchanged by
-`arduino/tools/gd_replay.py --pn532`, a PN532 on the FT232H's I2C port at 100 kHz, and drew a clean
+`good_display/gd_replay.py --pn532`, a PN532 on the FT232H's I2C port at 100 kHz, and drew a clean
 copy of the app's image. No app, phone, PIN or authentication was involved.
 
 **The card:** ATQA `00 04`, SAK `28`, ATS `0B 78 33 A0 02 90 <4 bytes of UID> 00` (frame size 256).
@@ -286,7 +287,10 @@ attempt ended with the FT232H dropping off USB.
 
 ## What is still unknown
 
-- Whether other boards and panel types answer like the NFC-D3-0213 with its 2.13" panel.
+- Whether other boards answer like the NFC-D3-0213. Other panels on this board have been tried; see the
+  [test log](good-display-nfc-panels.md#test-log-2026-12-11).
+- Why the 1.54" four-colour panel redraws from the iPhone and not from the PN532.
+- What the status `68 C6` means (seen when a script did not match the panel).
 - Whether a board needs the set-up at all for a panel it already knows.
 - How a board that has been locked behaves (the protocol document lists the status words `64 5A` "key not
   initialized" and `69 82` "security status not satisfied"); the apps never authenticate.

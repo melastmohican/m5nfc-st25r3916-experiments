@@ -1,6 +1,8 @@
-"""Rebuild the image an NFC e-paper app sent, from a `tools/emulate.py --mode sniff` capture.
+"""Rebuild the image an NFC e-paper app sent, from a `arduino/tools/emulate.py --mode sniff` capture.
 
-    uv run --with pillow python tools/gd_image.py capture.txt [out.png]
+Run from the repo root:
+
+    uv run --with pillow python good_display/gd_image.py capture.txt [out.png]
 
 Reads the `C>` lines (the reader's APDUs), joins the `F0 D2` image packets (250 bytes each, P2 =
 packet number) and draws them as a 1 bit per pixel bitmap, rows of width/8 bytes, MSB first,

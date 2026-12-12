@@ -1,0 +1,57 @@
+# Good Display NFC e-paper boards
+
+Write pictures to Good Display's passive NFC e-paper boards without the phone app. Run every command here from the repo root.
+
+| File | What it is |
+|---|---|
+| `gd_send.py` | send your own picture |
+| `gd_scripts.py` | get the panel scripts from the Android app |
+| `gd_replay.py` | send a captured app transfer |
+| `gd_image.py` | rebuild the picture from a capture |
+| `samples/` | two transfers captured from the iOS app: 2.13" BW and 1.54" BWRY |
+| [`good-display-nfc-eink-protocol.md`](good-display-nfc-eink-protocol.md) | the protocol |
+| [`good-display-nfc-panels.md`](good-display-nfc-panels.md) | every panel the app supports |
+
+The PN532 driver is in [`../python/nfc/pn532.py`](../python/nfc/pn532.py), the capture tools are [`../python/tools/listen_probe.py`](../python/tools/listen_probe.py) and [`../arduino/tools/emulate.py`](../arduino/tools/emulate.py).
+
+## Replay an app transfer
+
+Capture what the NFC-D3-Pro app sends, then send it to the board without the app. It needs two readers on the FT232H, one at a time:
+
+1. **Capture, with the M5 unit.** Run this, hold the phone to the unit, send the image from the app, and press Ctrl-C once when the app shows success. Use a new file name each time.
+
+   ```
+   mkdir -p good_display/captures
+   uv run --project python python python/tools/listen_probe.py 600 sniff | tee -i good_display/captures/NAME.txt
+   uv run --project python --with pillow python good_display/gd_image.py good_display/captures/NAME.txt good_display/captures/NAME.png   # check the picture
+   ```
+
+2. **Send, with a PN532** in I2C mode (address `0x24`) wired to the FT232H in place of the M5 unit. Lay the board on the antenna:
+
+   ```
+   uv run --project python python good_display/gd_replay.py good_display/captures/NAME.txt --pn532 --aim
+   ```
+
+   `--aim` holds the field on until you press Enter, so you can move the board until its LED is solid. Without it the script waits for the board and sends at once. Look at the panel afterwards: a marginal position can leave parts displaced although every command succeeded.
+
+Replay is tested with one board and panel (NFC-D3-0213, 2.13" two-colour).. Results and limits: [`good-display-nfc-eink-protocol.md`](good-display-nfc-eink-protocol.md#replaying-to-a-real-board). Your captures go in `good_display/captures/`, which is git-ignored, as are all `.replay.log` files: they contain the board's UID. To try the replay without a capture of your own, use one from `samples/`.
+
+## Send your own picture
+
+`gd_send.py` builds the whole transfer from a picture file, so no phone or capture is needed.
+It takes the panel scripts from your copy of the NFC-D3-Pro Android app (needs `jadx`; the output,
+`good_display/gd_panels.json`, is git-ignored):
+
+```
+python3 good_display/gd_scripts.py path/to/NFC-D3-Pro.apk
+uv run --project python --with pillow python good_display/gd_send.py picture.jpeg --preview card.png --dry-run
+uv run --project python --with pillow python good_display/gd_send.py picture.jpeg --aim      # PN532 on the FT232H
+```
+
+`--panel` and `--type` pick the panel (default 2.13 `bw`). Line art usually reads best with
+`--no-dither`; `--crop` and `--gamma` help with detailed or dark pictures. Built from a captured
+2.13" picture, the transfer equals the captured one byte for byte. It has drawn on five panels:
+1.54" BWR, 2.13" BW and BWRY, 2.66" BW and BWR.
+
+**Where the board lies on the antenna matters.** If its light blinks, blocks get no answer or no board is
+found, move it and run the command again.

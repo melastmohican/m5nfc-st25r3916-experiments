@@ -99,25 +99,7 @@ Checked with an iPhone and NFC Tools on 21 Nov 2026: `t2` was identified as an N
 
 ## Good Display NFC e-paper boards
 
-Capture what the NFC-D3-Pro app sends, then send it to the board without the app. It needs two readers on the FT232H, one at a time:
-
-1. **Capture, with the M5 unit.** Run this, hold the phone to the unit, send the image from the app, and press Ctrl-C once when the app shows success. Use a new file name each time.
-
-   ```
-   mkdir -p ../captures
-   uv run python tools/listen_probe.py 600 sniff | tee -i ../captures/NAME.txt
-   uv run --with pillow python ../arduino/tools/gd_image.py ../captures/NAME.txt ../captures/NAME.png   # check the picture
-   ```
-
-2. **Send, with a PN532** in I2C mode (address `0x24`) wired to the FT232H in place of the M5 unit. Lay the board on the antenna:
-
-   ```
-   uv run python ../arduino/tools/gd_replay.py ../captures/NAME.txt --pn532 --aim
-   ```
-
-   `--aim` holds the field on until you press Enter, so you can move the board until its LED is solid. Without it the script waits for the board and sends at once. Look at the panel afterwards: a marginal position can leave parts displaced although every command succeeded.
-
-Tested with one board and panel (NFC-D3-0213, 2.13" two-colour). `--aim` has not been used for a completed transfer. Results and limits: [`../docs/good-display-nfc-eink-protocol.md`](../docs/good-display-nfc-eink-protocol.md#replaying-to-a-real-board). Captures and `.replay.log` files are not in the repo; the logs contain the board's UID.
+Writing pictures to Good Display's NFC e-paper boards has its own folder: [`../good_display/`](../good_display/README.md).
 
 ## Peer-to-peer: exchange an NDEF message with another NFC device
 
