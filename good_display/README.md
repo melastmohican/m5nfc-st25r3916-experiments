@@ -2,6 +2,8 @@
 
 Write pictures to Good Display's passive NFC e-paper boards without the phone app. Run every command here from the repo root.
 
+<img src="../images/good-display-panels.jpg" width="800" alt="Five e-paper panels, 1.54, 2.13 and 2.66 inch, each showing the same archer picture">
+
 | File | What it is |
 |---|---|
 | `gd_send.py` | send your own picture |
@@ -13,6 +15,19 @@ Write pictures to Good Display's passive NFC e-paper boards without the phone ap
 | [`good-display-nfc-panels.md`](good-display-nfc-panels.md) | every panel the app supports |
 
 The PN532 driver is in [`../python/nfc/pn532.py`](../python/nfc/pn532.py), the capture tools are [`../python/tools/listen_probe.py`](../python/tools/listen_probe.py) and [`../arduino/tools/emulate.py`](../arduino/tools/emulate.py).
+
+## Hardware
+
+| Part | Used for |
+|---|---|
+| [Good Display NFC-D3-0213](https://www.good-display.com/product/563.html) board and e-paper panels | the thing being written to |
+| [Adafruit FT232H breakout](https://shop.adafruit.com/products/2266) | I2C master between the computer and either reader |
+| [PN532 module](https://www.amazon.com/dp/B0GTNRDXYB/), a clone of the Elechouse V3 ([Elechouse manual](https://www.elechouse.com/elechouse/images/product/PN532_module_V3/PN532_%20Manual_V3.pdf)), the red board in the photos | writing to the board |
+| [M5Stack NFC Universal Unit (ST25R3916)](https://shop.m5stack.com/products/nfc-universal-unit-st25r3916) | capturing what the app sends (not needed for `gd_send.py`) |
+
+The rest of this repo is about the M5 unit. This folder also needs a PN532 because, in our tests, the M5
+unit captured the app's transfer but could not write to the board, and the PN532 wrote to it but could not
+capture. The cause is not known ([details](good-display-nfc-eink-protocol.md#replaying-to-a-real-board)).
 
 ## Replay an app transfer
 
@@ -53,6 +68,11 @@ uv run --project python --with pillow python good_display/gd_send.py picture.jpe
 `--no-dither`; `--crop` and `--gamma` help with detailed or dark pictures. Built from a captured
 2.13" picture, the transfer equals the captured one byte for byte. It has drawn on five panels:
 1.54" BWR, 2.13" BW and BWRY, 2.66" BW and BWR.
+
+| | | |
+|:---:|:---:|:---:|
+| <a href="../images/good-display-154-bwr.jpg"><img src="../images/good-display-154-bwr.jpg" width="260" alt="1.54-inch BWR panel on the NFC-D3-0213 board next to a PN532"></a><br>1.54" BWR | <a href="../images/good-display-213-bw.jpg"><img src="../images/good-display-213-bw.jpg" width="260" alt="2.13-inch BW panel on the NFC-D3-0213 board next to a PN532"></a><br>2.13" BW | <a href="../images/good-display-213-bwry.jpg"><img src="../images/good-display-213-bwry.jpg" width="260" alt="2.13-inch BWRY panel on the NFC-D3-0213 board next to a PN532"></a><br>2.13" BWRY |
+| <a href="../images/good-display-266-bw.jpg"><img src="../images/good-display-266-bw.jpg" width="260" alt="2.66-inch BW panel on the NFC-D3-0213 board next to a PN532"></a><br>2.66" BW | <a href="../images/good-display-266-bwr.jpg"><img src="../images/good-display-266-bwr.jpg" width="260" alt="2.66-inch BWR panel on the NFC-D3-0213 board next to a PN532"></a><br>2.66" BWR | |
 
 **Where the board lies on the antenna matters.** If its light blinks, blocks get no answer or no board is
 found, move it and run the command again.
