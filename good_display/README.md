@@ -10,7 +10,7 @@ Write pictures to Good Display's passive NFC e-paper boards without the phone ap
 | `gd_scripts.py` | get the panel scripts from the Android app |
 | `gd_replay.py` | send a captured app transfer |
 | `gd_image.py` | rebuild the picture from a capture |
-| `samples/` | two transfers captured from the iOS app: 2.13" BW and 1.54" BWRY |
+| `samples/` | two transfers captured from the iOS app: 2.13" BW and 1.54" BWRY, and `melastmohican.jpg`, a test picture |
 | [`good-display-nfc-eink-protocol.md`](good-display-nfc-eink-protocol.md) | the protocol |
 | [`good-display-nfc-panels.md`](good-display-nfc-panels.md) | every panel the app supports |
 
