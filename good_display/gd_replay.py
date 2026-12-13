@@ -100,17 +100,18 @@ class Ft232hCard:
 
 
 class Pn532Card:
-    """The same calls on a PN532 on the FT232H's I2C port (python/nfc/pn532.py)."""
+    """The same calls on a PN532 on the FT232H's I2C or SPI port (python/nfc/pn532.py)."""
 
-    def __init__(self, wait=180, aim=False):
+    def __init__(self, wait=180, aim=False, spi=False):
+        self.spi = spi
         self.wait = wait
         self.aim = aim
 
     def connect(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-        from nfc.pn532 import Pn532
+        from nfc.pn532 import open_pn532
 
-        self.pn = Pn532()
+        self.pn = open_pn532(self.spi)
         self.pn.setup()
         print(f"waiting up to {self.wait:.0f} s for the board...", flush=True)
         end = time.monotonic() + self.wait
@@ -164,6 +165,7 @@ def main() -> int:
     ap.add_argument("capture")
     ap.add_argument("--ft232h", action="store_true", help="use the FT232H instead of a PC/SC reader")
     ap.add_argument("--pn532", action="store_true", help="use a PN532 on the FT232H's I2C port")
+    ap.add_argument("--spi", action="store_true", help="with --pn532: the PN532 is wired for SPI, not I2C")
     ap.add_argument("--aim", action="store_true", help="with --pn532: hold the field on until Enter, to position the board")
     ap.add_argument("--reader", default="NFC CCID", help="part of the PC/SC reader name")
     ap.add_argument("--hold", type=float, default=30, help="longest wait after the refresh, seconds")
@@ -178,7 +180,7 @@ def main() -> int:
             print(f"{len(c):3d}  {hexs(c[:12])}{' ...' if len(c) > 12 else ''}")
         return 0
 
-    conn = Pn532Card(aim=args.aim) if args.pn532 else Ft232hCard() if args.ft232h else pcsc_card(args.reader)
+    conn = Pn532Card(aim=args.aim, spi=args.spi) if args.pn532 else Ft232hCard() if args.ft232h else pcsc_card(args.reader)
     conn.connect()
     try:
         return replay(conn, session, args)

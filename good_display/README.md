@@ -51,6 +51,31 @@ Capture what the NFC-D3-Pro app sends, then send it to the board without the app
 
 Replay is tested with one board and panel (NFC-D3-0213, 2.13" two-colour).. Results and limits: [`good-display-nfc-eink-protocol.md`](good-display-nfc-eink-protocol.md#replaying-to-a-real-board). Your captures go in `good_display/captures/`, which is git-ignored, as are all `.replay.log` files: they contain the board's UID. To try the replay without a capture of your own, use one from `samples/`.
 
+## PN532 over SPI
+
+The PN532 also works over SPI: add `--spi` to `gd_send.py`, or `--pn532 --spi` to `gd_replay.py`. I2C is the
+default. Tested by sending a picture to the 2.13" BW panel.
+
+1. Set the module's switches to SPI with the power off: switch 1 to `0`, switch 2 to `1`.
+2. On the FT232H, turn the `I2C Mode` switch **off** and unplug the Qwiic cable. With the switch on, D1 and D2
+   are joined and every byte read from the PN532 is `00`. Turn it back on for the M5 unit over Qwiic.
+3. Wire by name. MISO and MOSI cross over, because the module's header lists MISO first.
+
+| PN532 | FT232H | Wire colour here |
+|---|---|---|
+| SCK | D0 | green |
+| MISO | D2 | orange |
+| MOSI | D1 | yellow |
+| SS | D3 | white |
+| VCC | 5V | red |
+| GND | GND | black |
+
+IRQ and RSTO are not connected.
+
+<img src="../images/pn532-spi-wiring.jpg" width="600" alt="PN532 module wired to the FT232H breakout for SPI with six coloured jumper wires">
+
+The four-wire cable at the top of the photo is left over from I2C. It is not part of the SPI wiring: unplug it.
+
 ## Send your own picture
 
 `gd_send.py` builds the whole transfer from a picture file, so no phone or capture is needed.

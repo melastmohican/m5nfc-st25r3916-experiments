@@ -1,4 +1,4 @@
-"""A minimal PN532 reader on the FT232H's I2C port, enough to talk APDUs to an ISO-DEP card.
+"""A minimal PN532 reader on the FT232H's I2C or SPI port, enough to talk APDUs to an ISO-DEP card.
 
 The PN532 does RATS, chaining and waiting-time extension itself, so this is only the host frame
 format (PN532 user manual UM0701-02, section 6.2) and a few commands.
@@ -7,6 +7,9 @@ import time
 
 ADDR = 0x24
 _ACK = bytes.fromhex("0000FF00FF00")
+# SPI: the first byte of a transfer says what follows
+_SPI_WRITE, _SPI_STATUS, _SPI_READ = 0x01, 0x02, 0x03
+_REVERSED = bytes(int(f"{i:08b}"[::-1], 2) for i in range(256))
 
 
 class Pn532Error(Exception):
@@ -67,10 +70,9 @@ class Pn532:
             time.sleep(0.005)
         raise Pn532Error("PN532 not ready (timeout)")
 
-    def command(self, data, timeout=1.0, max_response=280):
+    def _write(self, frame):
         from pyftdi.i2c import I2cNackError
 
-        frame = build_frame(data)
         for attempt in range(3):  # the first write after sleep can be NACKed
             try:
                 self._port.write(frame)
@@ -79,6 +81,9 @@ class Pn532:
                 if attempt == 2:
                     raise
                 time.sleep(0.01)
+
+    def command(self, data, timeout=1.0, max_response=280):
+        self._write(build_frame(data))
         if self._read(6, 1.0) != _ACK:
             raise Pn532Error("no ACK")
         res = parse_frame(self._read(max_response, timeout))
@@ -110,3 +115,40 @@ class Pn532:
         if r[0] & 0x3F:
             raise Pn532Error(f"card exchange failed, status 0x{r[0] & 0x3F:02X}")
         return r[1:]
+
+
+class Pn532Spi(Pn532):
+    """The same reader over SPI: D0 SCK, D1 MOSI, D2 MISO, D3 SS.
+
+    The PN532 sends the lowest bit first and the FT232H's MPSSE is driven MSB first by pyftdi, so
+    every byte is bit-reversed here in both directions.
+    """
+
+    def __init__(self, url="ftdi://ftdi:232h/1", freq=1_000_000):
+        from pyftdi.spi import SpiController
+
+        self._ctrl = SpiController()
+        self._ctrl.configure(url)
+        self._port = self._ctrl.get_port(cs=0, freq=freq, mode=0)
+        # wake the chip: hold SS low for a moment
+        self._port.write(b"\x00", start=True, stop=False)
+        time.sleep(0.005)
+        self._port.write(b"\x00", start=False, stop=True)
+
+    def _transfer(self, out, readlen=0):
+        return self._port.exchange(bytes(out).translate(_REVERSED), readlen).translate(_REVERSED)
+
+    def _write(self, frame):
+        self._transfer(bytes([_SPI_WRITE]) + frame)
+
+    def _read(self, n, timeout):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if self._transfer([_SPI_STATUS], 1)[0] == 0x01:  # 0xFF is an idle or unconnected line
+                return bytes(self._transfer([_SPI_READ], n))
+            time.sleep(0.005)
+        raise Pn532Error("PN532 not ready (timeout)")
+
+
+def open_pn532(spi=False):
+    return Pn532Spi() if spi else Pn532()

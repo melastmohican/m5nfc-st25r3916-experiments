@@ -177,6 +177,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="build everything, send nothing")
     ap.add_argument("--ft232h", action="store_true", help="the M5 unit (has not worked as a sender)")
     ap.add_argument("--pcsc", metavar="NAME", help="a PC/SC reader instead of the PN532")
+    ap.add_argument("--spi", action="store_true", help="the PN532 is wired to the FT232H for SPI, not I2C")
     ap.add_argument("--aim", action="store_true", help="hold the field on until Enter, to position the board")
     ap.add_argument("--hold", type=float, help="longest wait after the refresh, seconds")
     ap.add_argument("--log", default="gd_send", help="log file name, without .replay.log")
@@ -207,7 +208,7 @@ def main() -> int:
 
     pn532 = not (args.ft232h or args.pcsc)
     if pn532:
-        conn = gd_replay.Pn532Card(aim=args.aim)
+        conn = gd_replay.Pn532Card(aim=args.aim, spi=args.spi)
     else:
         conn = gd_replay.Ft232hCard() if args.ft232h else gd_replay.pcsc_card(args.pcsc)
     # keep the field on at least this long, whatever F0 DE says (the Android app waits 2, 16, 12-20 s)

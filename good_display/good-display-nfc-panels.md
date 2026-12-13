@@ -164,6 +164,10 @@ Drawn means seen on the panel. Models are identified by size, type and ribbon pr
 - with a replay of the iPhone's own transfer (a different picture);
 - with the iPhone's NDEF file reads added before the set-up.
 
+2026-12-12, the PN532 wired for SPI: the same result. All 40 image blocks answered `90 00`, the reply to `F0 D4` came back
+damaged (CRC error), the board went idle and the panel did not change, also with the board moved. The iPhone app then
+drew on the same board and panel.
+
 The cause is not known. Less field power than the phone's is a guess, not measured. `F0 DE` answered idle almost at once, so it is no guide on this panel.
 
 **Failures seen along the way**
