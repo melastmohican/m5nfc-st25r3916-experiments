@@ -7,6 +7,7 @@ Write pictures to Good Display's passive NFC e-paper boards without the phone ap
 | File | What it is |
 |---|---|
 | `gd_send.py` | send your own picture |
+| `gd_meter.py` | find a good spot for the board on the PN532 |
 | `gd_scripts.py` | get the panel scripts from the Android app |
 | `gd_replay.py` | send a captured app transfer |
 | `gd_image.py` | rebuild the picture from a capture |
@@ -101,3 +102,22 @@ uv run --project python --with pillow python good_display/gd_send.py picture.jpe
 
 **Where the board lies on the antenna matters.** If its light blinks, blocks get no answer or no board is
 found, move it and run the command again.
+
+To find a good spot first, run the meter and slide the board in small steps. It sends one image block over and
+over (never the refresh, so the panel does not change) and shows how many of the last 20 got through:
+
+```
+uv run --project python --with pillow python good_display/gd_meter.py        # add --spi for a PN532 on SPI
+```
+
+The score covers the last 20 attempts, so it climbs for a few seconds after a move. Wait for 100%.
+
+To position and send in one go, add `--wait-full` to `gd_send.py`: it shows the same score and starts sending
+once it has stayed at 100% for 3 seconds. The light on the board is not enough, it is also on below 100%.
+
+Positions that reached 100% on the NFC-D3-0213, with an edge of the PN532's white antenna loop:
+
+- just outside the three pads `PREVGH`, `GND` and `PREVGL`, with the edge parallel to the board;
+- over the row of components below the FPC connector (`R3` to `C13`).
+
+These were measured with the meter, which does not test the refresh. A send can still fail there.

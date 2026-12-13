@@ -168,6 +168,9 @@ Drawn means seen on the panel. Models are identified by size, type and ribbon pr
 damaged (CRC error), the board went idle and the panel did not change, also with the board moved. The iPhone app then
 drew on the same board and panel.
 
+Tried again the same day from a spot where `gd_meter.py` had held 100% (`gd_send.py --wait-full`, SPI): all 40 blocks
+answered `90 00`, `F0 D4` got no answer (status `0x0B`), the board stayed silent for 60 s and the panel did not change.
+
 The cause is not known. Less field power than the phone's is a guess, not measured. `F0 DE` answered idle almost at once, so it is no guide on this panel.
 
 **Failures seen along the way**

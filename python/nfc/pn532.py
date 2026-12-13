@@ -99,6 +99,11 @@ class Pn532:
         self.command([0x32, 0x02, 0x00, 0x0B, 0x10])  # longest wait for a card answer: 3.3 s
         return version
 
+    def abort(self):
+        """Drop whatever command is in progress (an ACK frame from the host does that)."""
+        self._write(_ACK)
+        time.sleep(0.005)
+
     def field(self, on):
         self.command([0x32, 0x01, 0x01 if on else 0x00])
 

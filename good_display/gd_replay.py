@@ -102,7 +102,8 @@ class Ft232hCard:
 class Pn532Card:
     """The same calls on a PN532 on the FT232H's I2C or SPI port (python/nfc/pn532.py)."""
 
-    def __init__(self, wait=180, aim=False, spi=False):
+    def __init__(self, wait=180, aim=False, spi=False, gate=None):
+        self.gate = gate  # called with the PN532 before the transfer, to wait for a good position
         self.spi = spi
         self.wait = wait
         self.aim = aim
@@ -113,6 +114,15 @@ class Pn532Card:
 
         self.pn = open_pn532(self.spi)
         self.pn.setup()
+        if self.gate:
+            try:
+                self.gate(self.pn)
+                self.pn.field(False)  # the transfer starts with a freshly powered board
+                self.pn.setup()
+            except BaseException:  # Ctrl-C included: leave the field off
+                self.pn.abort()
+                self.close()
+                raise
         print(f"waiting up to {self.wait:.0f} s for the board...", flush=True)
         end = time.monotonic() + self.wait
         self.pn.field(True)
