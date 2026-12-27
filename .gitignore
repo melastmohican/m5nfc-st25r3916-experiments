@@ -6,3 +6,4 @@ __pycache__/
 good_display/gd_panels.json
 *.replay.log
 good_display/captures/
+adafruit-playground.md
