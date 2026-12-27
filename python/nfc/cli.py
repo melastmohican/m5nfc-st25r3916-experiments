@@ -12,10 +12,19 @@ from .nfca import select_card
 from .ntag215 import PAGE_SIZE, Ntag215
 from .st25r3916 import NfcError, NfcRefused, St25r3916
 from .transport import DEFAULT_URL, FtdiTransport
+from .transport_usb import I2CMiniTransport, Mcp2221Transport
 
 
-def _open(args) -> tuple[St25r3916, FtdiTransport]:
-    transport = FtdiTransport(url=args.url, freq=args.freq)
+def _transport(args):
+    if args.adapter == "mcp2221a":
+        return Mcp2221Transport(freq=args.freq)
+    if args.adapter == "i2cmini":
+        return I2CMiniTransport(port=args.port, freq=args.freq)
+    return FtdiTransport(url=args.url, freq=args.freq)
+
+
+def _open(args):
+    transport = _transport(args)
     rf = St25r3916(transport)
     rf.init()
     rf.field_reset()
@@ -195,6 +204,9 @@ def cmd_cycles(rf, args) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="nfc")
+    p.add_argument("--adapter", choices=("ft232h", "mcp2221a", "i2cmini"), default="ft232h",
+                   help="USB to I2C adapter (default: ft232h)")
+    p.add_argument("--port", help="I2CMini serial port (default: auto-detect)")
     p.add_argument("--url", default=DEFAULT_URL, help="pyftdi device URL")
     p.add_argument("--freq", type=int, default=100_000, help="I2C clock in Hz")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -223,11 +235,15 @@ def main(argv: list[str] | None = None) -> int:
     wp.set_defaults(fn=cmd_write_page)
 
     args = p.parse_args(argv)
-    rf, transport = _open(args)
+    try:
+        rf, transport = _open(args)
+    except (OSError, NfcError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     try:
         args.fn(rf, args)
         return 0
-    except NfcError as exc:
+    except (NfcError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     finally:

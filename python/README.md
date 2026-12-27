@@ -40,6 +40,30 @@ uv run python -m nfc.cli chip      # expect: ST25R3916 present: type=0x05 revisi
 
 If `scan` finds nothing, check the wiring. `uv run python -m nfc.aht30_check` tests the FT232H's I2C path on its own, using an AHT30 temperature sensor at address 0x38.
 
+## Other adapters: MCP2221A and I2CMini
+
+The reader/writer commands also run through an [Adafruit MCP2221A breakout](https://www.adafruit.com/product/4471) or an [Excamera I2CMini](https://www.adafruit.com/product/4970). Pick one with `--adapter`, before the command:
+
+```
+uv run python -m nfc.cli --adapter mcp2221a chip
+uv run python -m nfc.cli --adapter i2cmini detect
+```
+
+| NFC unit (Grove cable) | MCP2221A | I2CMini |
+|---|---|---|
+| SCL (white) | SCL | SCL |
+| SDA (yellow) | SDA | SDA |
+| GND (black) | GND | GND |
+| 5V (red) | 5V | an external 5V supply, with its ground joined to GND |
+
+The I2CMini supplies only 3.3V, so do not power the unit from it. With the MCP2221A also plugged into USB, its 5V and GND pins can be that external supply.
+
+The I2CMini port is found automatically; `--port` names it. `--freq` must be 100000 or 400000 on the I2CMini.
+
+Tag emulation, peer-to-peer and the scripts in `tools/` need the FT232H.
+
+**Tested on the MCP2221A** (2026-12-26, NTAG215 card) over its Qwiic connector, which supplies 3.3V and not the 5V in the table: `chip`, `detect`, `ident`, `read-ndef`, `dump`, `write-ndef` and `cycles 10` worked, with 10 of 10 dumps matching at 3.8 s each (about 0.7 s on the FT232H). `write-page`, DESFire and Sonicare were not tried. On the I2CMini, also over Qwiic: `chip`, `detect`, `ident`, `read-ndef`, `dump` (same bytes as on the MCP2221A) and `cycles 10` worked, 10 of 10 at 9.9 s each. `write-ndef` worked too.
+
 ## Commands
 
 Run from this folder with a tag lying flat on the unit:
@@ -174,6 +198,7 @@ All three read, write and hold their NDEF like NTAG21x, and the two Amazon listi
 | File | Role |
 |---|---|
 | `nfc/transport.py` | `FtdiTransport`: I2C writes and write-then-read exchanges through pyftdi. |
+| `nfc/transport_usb.py` | `Mcp2221Transport` and `I2CMiniTransport`: the same two calls on the other adapters. |
 | `nfc/st25r3916.py` | The chip driver: registers, FIFO, direct commands, initialisation, field control, `transceive`. |
 | `nfc/nfca.py` | ISO 14443-A: CRC_A, WUPA, anticollision, select, Type 2 READ and WRITE. |
 | `nfc/ident.py` | NTAG `GET_VERSION`, `READ_SIG`, `READ_CNT`, the type names and the counter. |
@@ -196,7 +221,7 @@ Behaviour of the chip worth knowing:
 uv run --with pytest python -m pytest -q
 ```
 
-65 tests run the stack against a software fake chip (`tests/fakechip.py`) or a scripted card and need no hardware: the whole read and write path, `ident` with its NAK cases, the `cycles`, `detect` and `desfire` commands, the ISO-DEP framing (every ISO 14443-4 Annex B scenario), the tag emulation state machine, the Type 4 NDEF read, the Sonicare password and decoding, the shape of the batched MPSSE commands and the PN532 host frames. Run them with `uv run --with pytest python -m pytest -q tests`.
+72 tests run the stack against a software fake chip (`tests/fakechip.py`) or a scripted card and need no hardware: the whole read and write path, `ident` with its NAK cases, the `cycles`, `detect` and `desfire` commands, the ISO-DEP framing (every ISO 14443-4 Annex B scenario), the tag emulation state machine, the Type 4 NDEF read, the Sonicare password and decoding, the shape of the batched MPSSE commands and the PN532 host frames. Run them with `uv run --with pytest python -m pytest -q tests`.
 
 On hardware (2026-11-14, NTAG215 and an ORCA DESFire card on the FT232H): `ident`, NDEF write and read, page writes and the refused-page guard, `cycles 50` (50 of 50 dumps at about 7.1 s each) and `desfire` all pass, with the same output as the Feather variants.
 
